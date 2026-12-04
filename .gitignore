@@ -1,0 +1,10 @@
+# libraries downloaded by scripts/fetch-vendor.sh (their code is already embedded in public/index.html)
+vendor/
+# your own lesson files — keep them out of the public repo
+*.inkboard
+*.inkboard.json
+*.pdf
+# system clutter
+.DS_Store
+Thumbs.db
+__pycache__/
