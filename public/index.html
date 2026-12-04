@@ -125,12 +125,29 @@ body.noslides #slidesTab{display:grid}
 #toast.show{opacity:1}
 #help{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;place-items:center}
 #help.open{display:grid}
-#help .card{background:var(--panel);border:1px solid #000;border-radius:14px;padding:22px 26px;max-width:760px;width:calc(100% - 40px);max-height:85vh;overflow:auto}
-#help h2{margin:0 0 12px;font-size:18px}
-#help h3{margin:16px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
-#help table{border-collapse:collapse;width:100%}
-#help td{padding:4px 6px;vertical-align:top}
-#help td:first-child{white-space:nowrap;width:1%}
+#help .card{background:var(--panel);border:1px solid #000;border-radius:14px;width:min(980px,calc(100% - 32px));height:min(760px,calc(100% - 32px));display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.hhead{display:flex;align-items:center;gap:12px;padding:14px 16px 12px 22px;border-bottom:1px solid var(--line)}
+.hhead h2{margin:0;font-size:18px;white-space:nowrap}
+#helpSearch{flex:1;max-width:420px;margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;padding:8px 12px;-webkit-user-select:text;user-select:text}
+#helpSearch:focus{outline:none;border-color:var(--accent)}
+.hbody{flex:1;display:flex;min-height:0}
+#helpNav{width:200px;flex:none;padding:12px 8px;border-right:1px solid var(--line);overflow-y:auto}
+#helpNav button{display:block;width:100%;text-align:left;padding:8px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer;color:var(--muted)}
+#helpNav button:hover{background:var(--panel2);color:var(--text)}
+#helpNav button.on{background:var(--panel2);color:var(--text);font-weight:600}
+#helpContent{position:relative;flex:1;overflow-y:auto;padding:8px 26px 26px;-webkit-user-select:text;user-select:text}
+#helpContent section{padding-top:14px}
+#helpContent h3{margin:8px 0 10px;font-size:15px;color:var(--text);display:flex;align-items:center;gap:8px}
+#helpContent h3 svg{width:18px;height:18px;color:var(--accent)}
+.tip{display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:4px 18px;padding:10px 0;border-top:1px solid #30353d;line-height:1.5}
+.tip b{font-weight:600}
+.tip p{margin:0;color:#c9ced6}
+.tip .keys{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.htable{width:100%;border-collapse:collapse}
+.htable td{padding:6px 8px;border-top:1px solid #30353d;vertical-align:top;line-height:1.45}
+.htable td:first-child{white-space:nowrap;width:1%}
+.hempty{color:var(--muted);padding:40px 0;text-align:center}
+@media (max-width:760px){ #helpNav{display:none} .tip{grid-template-columns:1fr} .hhead h2{display:none} }
 kbd{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:12px;font-family:inherit;margin-right:2px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 @media (max-width:700px){.cols{grid-template-columns:1fr}}
@@ -215,7 +232,7 @@ body.present #pagePill #pgExit{display:grid}
     <div class="sep docui"></div>
     <button class="tb icon on docui" id="btnSlides" title="Show/hide slides panel (S)"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
     <button class="tb icon docui" id="btnSettings" title="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
-    <button class="tb icon docui" id="btnHelp" title="Help & shortcuts (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+    <button class="tb" id="btnHelp" title="Guide: tips and keyboard shortcuts (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="lbl">Help</span></button>
     <button class="tb docui" id="btnPresent" title="Present full screen (F)"><svg class="i" viewBox="0 0 24 24"><path d="M2 4h20v12H2z"/><path d="M12 16v4M8 20h8"/></svg><span class="lbl">Present</span></button>
   </header>
 
@@ -321,62 +338,16 @@ body.present #pagePill #pgExit{display:grid}
 <div id="toast"></div>
 <div id="dlg"><div class="card"><p id="dlgMsg"></p><div class="btns" id="dlgBtns"></div></div></div>
 
-<div id="help"><div class="card">
-  <h2>Inkboard — quick guide</h2>
-  <div class="cols">
-  <div>
-    <h3>Tools</h3>
-    <table>
-      <tr><td><kbd>V</kbd></td><td>Select / move / resize</td></tr>
-      <tr><td><kbd>P</kbd></td><td>Pen</td></tr>
-      <tr><td><kbd>H</kbd></td><td>Highlighter</td></tr>
-      <tr><td><kbd>E</kbd></td><td>Eraser (drag across ink)</td></tr>
-      <tr><td><kbd>L</kbd> <kbd>A</kbd> <kbd>R</kbd> <kbd>O</kbd></td><td>Line, arrow, rectangle, ellipse<br><span style="color:var(--muted)">hold Shift to snap angles / squares</span></td></tr>
-      <tr><td><kbd>T</kbd></td><td>Text (click to type, click away to finish). A font and size bar appears at the top of the board; double-click text with Select to edit it.</td></tr>
-      <tr><td><kbd>Q</kbd></td><td>Equation: type LaTeX, see a live preview. Double-click an equation (Select tool) to edit it.</td></tr>
-      <tr><td><kbd>W</kbd></td><td>Vector: shows Δx, Δy, magnitude and angle in grid squares while you drag; turn on Components to draw them</td></tr>
-      <tr><td><kbd>G</kbd></td><td>Graph axes: drag from the origin; set quadrants, labels and units per tick in the options bar at the top of the board</td></tr>
-      <tr><td>Stamps</td><td>The atom button: blocks, inclines, pulleys, springs, circuit parts, lenses, mirrors, charges, fields. Click to place or drag to size; rotate with the round handle.</td></tr>
-      <tr><td><kbd>X</kbd></td><td>Laser pointer</td></tr>
-      <tr><td>Hand</td><td>Click to zoom in, Shift+click to zoom out, double-click to fit, drag to move around when zoomed in</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>Hold and drag to pan with any tool</td></tr>
-      <tr><td><kbd>1</kbd>–<kbd>5</kbd></td><td>Pen / eraser size</td></tr>
-    </table>
-    <h3>Pen tablet</h3>
-    <table>
-      <tr><td>Eraser end</td><td>Flip the pen to erase</td></tr>
-      <tr><td>Side button</td><td>Hold and drag to pan</td></tr>
-      <tr><td>Pressure</td><td>On by default (Settings to turn off)</td></tr>
-      <tr><td>Shape cleanup</td><td>Draw a rough line, circle, rectangle or triangle and hold the pen still for a moment at the end — it snaps to a clean shape. Keep moving to adjust a line's end or a circle's size, then lift.</td></tr>
-    </table>
+<div id="help"><div class="card" role="dialog" aria-label="Inkboard guide">
+  <div class="hhead">
+    <h2>Inkboard guide</h2>
+    <input id="helpSearch" type="search" placeholder="Search tips — e.g. erase, circle, vector" spellcheck="false" autocomplete="off">
+    <button class="tb icon" id="helpClose" title="Close (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
-  <div>
-    <h3>Board</h3>
-    <table>
-      <tr><td><kbd>Ctrl</kbd><kbd>Z</kbd> / <kbd>Ctrl</kbd><kbd>Y</kbd></td><td>Undo / redo</td></tr>
-      <tr><td><kbd>Ctrl</kbd><kbd>S</kbd> / <kbd>Ctrl</kbd><kbd>O</kbd></td><td>Save / open board file</td></tr>
-      <tr><td><kbd>Del</kbd> / <kbd>Ctrl</kbd><kbd>D</kbd></td><td>Delete / duplicate selection</td></tr>
-      <tr><td><kbd>Ctrl</kbd><kbd>A</kbd></td><td>Select everything on slide</td></tr>
-      <tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Previous / next slide</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+wheel</td><td>Zoom at the cursor (wheel pans)</td></tr>
-      <tr><td><kbd>Ctrl</kbd><kbd>0</kbd></td><td>Fit page</td></tr>
-      <tr><td><kbd>F</kbd></td><td>Present full screen — <kbd>Esc</kbd> or the Exit button (bottom of the screen) leaves</td></tr>
-      <tr><td><kbd>S</kbd></td><td>Show / hide the slides panel</td></tr>
-      <tr><td><kbd>Ctrl</kbd><kbd>V</kbd></td><td>Paste an image</td></tr>
-    </table>
-    <h3>Geometry tools</h3>
-    <table>
-      <tr><td>Ruler</td><td>Drag to move, ↻ handle to rotate. Draw with the pen along either edge for a straight line.</td></tr>
-      <tr><td>Protractor</td><td>Draw along the curved edge for an arc, along the base for a line. Center handle resizes.</td></tr>
-      <tr><td>Compass</td><td>Drag the needle to move, the knob to set the radius, the pencil tip to draw.</td></tr>
-    </table>
+  <div class="hbody">
+    <nav id="helpNav"></nav>
+    <div id="helpContent"></div>
   </div>
-  </div>
-  <p style="color:var(--muted);margin:16px 0 0">Tip: select ink or text and click a color to recolor it. Background → grid size L matches 1 cm on the ruler.</p>
-  <h3>About</h3>
-  <p style="margin:0;line-height:1.5;color:var(--muted)">Inkboard is free software under the GNU GPL v3. Everything runs in your browser: nothing you draw or import is uploaded anywhere.
-  Built-in components: MathJax 3.2.2 (Apache License 2.0), PDF.js 4.10.38 (Apache License 2.0) and the Patrick Hand font (SIL Open Font License 1.1). Full license texts are in the project's <code>licenses</code> folder.</p>
-  <div style="text-align:right;margin-top:12px"><button class="chip" id="helpClose" style="display:inline-flex">Close</button></div>
 </div></div>
 
 
@@ -2443,6 +2414,8 @@ const ICON = {
   vector: '<path d="M5 19 17 7"/><path d="M11 7h6v6"/><path d="M5 19h12" stroke-dasharray="2 2.6"/>',
   axes: '<path d="M5 3v16h16"/><path d="M3 5.5 5 3l2 2.5M18.5 17l2.5 2-2.5 2"/><path d="M8 15c3-1 4-7 9-8" stroke-dasharray="0"/>',
   eq: '<path d="M18 5H7l6 7-6 7h11"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  present: '<path d="M2 4h20v12H2z"/><path d="M12 16v4M8 20h8"/>',
   stamp: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/>',
   laser: '<circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
   hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
@@ -2913,9 +2886,125 @@ $('#btnSlides').onclick = toggleSlides;
 $('#slidesHide').onclick = () => setSlidesVisible(false);
 $('#slidesTab').onclick = () => setSlidesVisible(true);
 try { if (localStorage.getItem('inkboard.slidesPanel') === '0') setSlidesVisible(false); } catch (_) {}
-$('#btnHelp').onclick = () => $('#help').classList.add('open');
-$('#helpClose').onclick = () => $('#help').classList.remove('open');
-$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.remove('open'); };
+
+/* =====================================================================
+   Guide (Help): searchable tips for the less obvious features
+   ===================================================================== */
+const K = (...k) => k.map(x => `<kbd>${x}</kbd>`).join(' ');
+const HELP = [
+  { id: 'pen', title: 'Pen & tablet', icon: 'pen', tips: [
+    ['Pressure', '', 'With a pen tablet or stylus, pressing harder draws a thicker line. Turn it off in <b>Settings</b> if you prefer an even line.'],
+    ['Pen smoothing', '', 'Strokes are smoothed automatically as you draw, so handwriting stays clean even on a jittery tablet. Pressure is smoothed too, so line width changes gently.'],
+    ['Shape cleanup', '', 'Draw a rough <b>line, circle, rectangle or triangle</b> and keep the pen still for about half a second <i>before lifting</i>. It flashes blue and snaps to a clean shape. Lines within 5° of horizontal, vertical or 45° become exact; nearly-flat edges of a triangle become exactly flat, so a hand-drawn incline gets a true right angle. Works with the highlighter too. Turn it off in <b>Settings</b>.'],
+    ['Adjust after a snap', '', 'After a shape snaps, keep moving before you lift: a line’s end follows the pen and a circle grows or shrinks.'],
+    ['Eraser end of the pen', '', 'Flip your Wacom pen over and erase — no need to switch tools.'],
+    ['Pen side button', '', 'Hold the side (barrel) button and drag to move around the board when zoomed in.'],
+    ['Fingers on a touchscreen', '', 'Once you have used a pen, a finger on the screen pans instead of drawing (no stray marks from your palm). Two fingers pinch to zoom.'],
+    ['Eraser cuts, not deletes', K('E'), 'The eraser removes only the ink it touches and leaves the rest of the stroke. It also cuts through lines, arrows and shapes. Text, equations, images, stamps and axes are not erased — select them and press ' + K('Del') + '.'],
+    ['Sizes', K('1') + K('2') + K('3') + K('4') + K('5'), 'The five size dots set the pen, highlighter, eraser or text size, depending on the tool in use.'],
+  ] },
+  { id: 'shapes', title: 'Shapes, vectors & axes', icon: 'vector', tips: [
+    ['Straight lines & squares', '', 'Hold ' + K('Shift') + ' while drawing a line or arrow to lock it to 15° steps, or a rectangle/ellipse to make a square/circle.'],
+    ['Live measurements', '', 'Lines and arrows show their length (cm on the ruler) and angle while you draw.'],
+    ['Snap to grid', '', 'With a shape tool active, the <b>Snap to grid</b> button appears at the top of the board. When on, ends land exactly on grid corners — so a 3-4-5 vector comes out exact.'],
+    ['Vectors', K('W'), 'Shows Δx, Δy, magnitude and angle in grid squares as you drag. Turn on <b>Components</b> to draw the x and y components as arrows with dashed guides. Select a vector later to switch components on or off.'],
+    ['Graph axes', K('G'), 'Drag out from where the origin should be. The options bar sets which quadrants to show (I, I+IV, I+II, All), the axis labels (e.g. <i>t (s)</i>, <i>v (m/s)</i>), the value of each tick and whether numbers show. Select existing axes to change them.'],
+    ['Shapes menu', '', 'The line button in the toolbar opens line, arrow, vector, rectangle, ellipse and axes. Shortcuts: ' + K('L') + ' line, ' + K('A') + ' arrow, ' + K('W') + ' vector, ' + K('R') + ' rectangle, ' + K('O') + ' ellipse, ' + K('G') + ' axes.'],
+  ] },
+  { id: 'geo', title: 'Ruler, protractor & compass', icon: 'ruler', tips: [
+    ['Ruler', '', 'Drag the body to move it and the ↻ handle to rotate (snaps to 15°, shows the angle). Draw with the pen or highlighter along <b>either edge</b> for a perfectly straight line with a length readout. 1 cm on the ruler = grid size <b>L</b>.'],
+    ['Protractor', '', 'Draw along the curved edge for an arc, or along the base for a straight line. The middle handle resizes it; ↻ rotates.'],
+    ['Compass', '', 'Drag the needle to move it, the round knob to open it to a radius (shown in cm), and the pencil tip around to draw an arc or a full circle. It uses the current pen color and size.'],
+    ['Not part of the slide', '', 'The geometry tools float over the board, are never exported to PDF, and stay put when you change slides. Close one with its red ×.'],
+  ] },
+  { id: 'text', title: 'Text & equations', icon: 'eq', tips: [
+    ['Typing text', K('T'), 'Click and type. ' + K('Enter') + ' starts a new line; click elsewhere, ' + K('Esc') + ' or ' + K('Ctrl', 'Enter') + ' finishes.'],
+    ['Font and size', '', 'A bar at the top of the board picks Sans, Serif, Mono or Hand(writing) and the size in points (A− / A+ or type a number). Points match print: 18 pt on the board is 18 pt in the exported PDF.'],
+    ['Edit later', '', 'Double-click text or an equation with the Select tool to edit it. Select several text boxes to change their font, size or color together.'],
+    ['Equations', K('Q'), 'Click the slide, type LaTeX and watch the preview. The buttons insert fractions, vectors, derivatives, integrals, Greek letters and symbols. ' + K('Ctrl', 'Enter') + ' inserts. If the LaTeX has a mistake, the error is shown and nothing is inserted.'],
+    ['Physics shortcuts in LaTeX', '', '<code>\\vb{F}</code> bold vector, <code>\\dv{x}{t}</code> derivative, <code>\\pdv{f}{x}</code> partial derivative, <code>\\abs{x}</code> absolute value, <code>\\qty(...)</code> auto-sized brackets, <code>\\vu{r}</code> unit vector.'],
+    ['Recolor anything', '', 'Select ink, text, equations, shapes or stamps and click a color.'],
+  ] },
+  { id: 'select', title: 'Selecting & arranging', icon: 'select', tips: [
+    ['Select several', K('V'), 'Drag on empty space to draw a selection box. ' + K('Shift') + '+click adds or removes one item. ' + K('Ctrl', 'A') + ' selects everything on the slide.'],
+    ['Resize and rotate', '', 'Drag the small square at the bottom-right corner to resize. Stamps also have a round handle at the top-right to rotate them (snaps to 15°; hold ' + K('Shift') + ' to force 15° steps).'],
+    ['Nudge', K('←', '→', '↑', '↓'), 'Arrow keys move the selection a little; add ' + K('Shift') + ' to move it further.'],
+    ['Quick bar', '', 'A small bar above the selection brings it to the front, sends it to the back, duplicates (' + K('Ctrl', 'D') + ') or deletes it (' + K('Del') + ').'],
+    ['Physics stamps', '', 'The atom button opens blocks, inclines, pulleys, springs, circuit parts, lenses, mirrors, charges and fields. Click the slide to place one at normal size, or drag to size it. Stretching keeps circles round and lines the same thickness. ' + K('Esc') + ' cancels placing.'],
+  ] },
+  { id: 'slides', title: 'Slides, PDFs & files', icon: 'file', tips: [
+    ['Import PDFs', '', '<b>File → Insert PDF or image</b>, or drag files onto the board. Each PDF page becomes its own slide, the same shape as the page. Importing onto a blank slide replaces it.'],
+    ['Paste images', K('Ctrl', 'V'), 'Paste a screenshot or copied image straight onto the slide.'],
+    ['Backgrounds', '', 'The grid button sets plain, grid, lines or dots, the color (white, cream, chalkboard, black) and the grid size, then <b>Apply to all slides</b> if you like. Switching to a dark background turns a black pen white (and back again).'],
+    ['Slides panel', K('S'), 'Show or hide it with ' + K('S') + ', the « button or the panel icon. The buttons at its foot add, duplicate, move and delete slides. New slides copy the current background.'],
+    ['Save vs. export', '', '<b>Save</b> keeps an editable <code>.inkboard</code> file you can reopen. <b>Export PDF</b> makes a handout of every slide, backgrounds included.'],
+    ['Autosave', '', 'Your board is kept in this browser automatically. On shared or classroom computers, turn off <b>Settings → Keep my board in this browser</b>; you will be warned before leaving with unsaved work.'],
+    ['Slide size', '', 'New slides are 16:9 by default; choose 4:3, Letter or A4 in <b>Settings</b>.'],
+  ] },
+  { id: 'present', title: 'Presenting & zooming', icon: 'present', tips: [
+    ['Present', K('F'), 'Full screen with the slides panel and file buttons hidden; the drawing tools stay. Leave with ' + K('Esc') + ' or the blue <b>Exit</b> button under the slide.'],
+    ['Change slides', K('PgDn') + K('PgUp'), 'Page Down / Up, or the arrow keys when nothing is selected. A presentation clicker that sends Page Up/Down works too.'],
+    ['Laser pointer', K('X'), 'A red dot with a fading trail. It is never saved or exported.'],
+    ['Zoom', K('Ctrl', 'wheel'), 'Ctrl + scroll wheel zooms where the pointer is; the plain wheel scrolls. Click the % in the toolbar (or ' + K('Ctrl', '0') + ') to fit the slide again.'],
+    ['Hand tool', '', 'Click to zoom in, ' + K('Shift') + '+click to zoom out, double-click to fit, drag to move around when zoomed in. With the hand tool the scroll wheel zooms.'],
+    ['Pan with any tool', K('Space'), 'Hold the space bar and drag, or drag with the middle mouse button.'],
+  ] },
+];
+const SHORTCUTS = [
+  ['Tools', [[K('V'), 'Select'], [K('P'), 'Pen'], [K('H'), 'Highlighter'], [K('E'), 'Eraser'], [K('T'), 'Text'], [K('Q'), 'Equation'], [K('X'), 'Laser pointer'],
+    [K('L') + ' ' + K('A') + ' ' + K('W'), 'Line, arrow, vector'], [K('R') + ' ' + K('O') + ' ' + K('G'), 'Rectangle, ellipse, graph axes'], [K('1') + '–' + K('5'), 'Size'], [K('Space') + ' + drag', 'Pan']]],
+  ['Editing', [[K('Ctrl', 'Z'), 'Undo'], [K('Ctrl', 'Y'), 'Redo'], [K('Ctrl', 'A'), 'Select all on slide'], [K('Ctrl', 'D'), 'Duplicate selection'], [K('Del'), 'Delete selection'],
+    [K('←') + K('→') + K('↑') + K('↓'), 'Nudge selection (with ' + K('Shift') + ': further)'], [K('Ctrl', 'V'), 'Paste an image'], [K('Esc'), 'Deselect, close menus, cancel']]],
+  ['Board & files', [[K('Ctrl', 'S'), 'Save'], [K('Ctrl', 'O'), 'Open'], [K('PgDn') + ' ' + K('PgUp'), 'Next / previous slide'], [K('S'), 'Show / hide slides panel'],
+    [K('F'), 'Present (full screen)'], [K('Ctrl', '+') + ' ' + K('Ctrl', '−'), 'Zoom in / out'], [K('Ctrl', '0'), 'Fit slide'], [K('?'), 'This guide']]],
+];
+function buildHelp() {
+  const nav = HELP.map(sec => `<button data-sec="${sec.id}">${sec.title}</button>`).join('') + '<button data-sec="keys">Keyboard shortcuts</button><button data-sec="about">About &amp; privacy</button>';
+  $('#helpNav').innerHTML = nav;
+  let h = HELP.map(sec => `<section id="help-${sec.id}" data-sec="${sec.id}"><h3>${svg(sec.icon in ICON ? sec.icon : 'pen').replace('class="i"', '')}${sec.title}</h3>` +
+    sec.tips.map(([t, k, body]) => `<div class="tip"><div><b>${t}</b>${k ? `<div class="keys" style="margin-top:4px">${k}</div>` : ''}</div><p>${body}</p></div>`).join('') + '</section>').join('');
+  h += `<section id="help-keys" data-sec="keys"><h3><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Keyboard shortcuts</h3>` + SHORTCUTS.map(([g, rows]) =>
+    `<div class="tip"><div><b>${g}</b></div><table class="htable">${rows.map(([k, d]) => `<tr><td>${k}</td><td>${d}</td></tr>`).join('')}</table></div>`).join('') + '</section>';
+  h += `<section id="help-about" data-sec="about"><h3>About &amp; privacy</h3>
+    <div class="tip"><div><b>Privacy</b></div><p>Inkboard is a single self-contained page. It loads nothing from the internet and sends nothing anywhere: everything you draw or import stays in your browser.</p></div>
+    <div class="tip"><div><b>License</b></div><p>Inkboard is free software under the GNU GPL v3. Built-in components: MathJax 3.2.2 (Apache License 2.0), PDF.js 4.10.38 (Apache License 2.0) and the Patrick Hand font (SIL Open Font License 1.1). Full license texts are in the project's <code>licenses</code> folder.</p></div></section>`;
+  h += '<div class="hempty" id="helpEmpty" hidden>No tips match that search.</div>';
+  $('#helpContent').innerHTML = h;
+  $('#helpNav').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('#helpSearch').value = ''; filterHelp('');
+    const el = $('#help-' + b.dataset.sec); if (el) $('#helpContent').scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' });
+    helpNavLock = Date.now() + 900;
+    $('#helpNav').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('#helpContent').addEventListener('scroll', markHelpNav);
+  $('#helpSearch').addEventListener('input', e => filterHelp(e.target.value));
+  $('#helpSearch').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (e.target.value) { e.target.value = ''; filterHelp(''); } else closeHelp(); } });
+}
+let helpNavLock = 0;
+function markHelpNav() {
+  if (Date.now() < helpNavLock) return;
+  const c = $('#helpContent'); let cur = null;
+  c.querySelectorAll('section').forEach(s => { if (s.style.display !== 'none' && s.offsetTop - 30 <= c.scrollTop) cur = s.dataset.sec; });
+  if (!cur) { const first = [...c.querySelectorAll('section')].find(s => s.style.display !== 'none'); cur = first && first.dataset.sec; }
+  $('#helpNav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sec === cur));
+}
+function filterHelp(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  let any = false;
+  $('#helpContent').querySelectorAll('section').forEach(sec => {
+    let shown = 0;
+    sec.querySelectorAll('.tip').forEach(t => { const ok = words.every(w => t.textContent.toLowerCase().includes(w) || sec.querySelector('h3').textContent.toLowerCase().includes(w)); t.style.display = ok ? '' : 'none'; if (ok) shown++; });
+    sec.style.display = shown ? '' : 'none'; if (shown) any = true;
+  });
+  $('#helpEmpty').hidden = any;
+  $('#helpContent').scrollTop = 0; markHelpNav();
+}
+function openHelp() { closePops(); $('#help').classList.add('open'); markHelpNav(); setTimeout(() => $('#helpSearch').focus(), 30); }
+function closeHelp() { $('#help').classList.remove('open'); $('#helpSearch').blur(); }
+
+$('#btnHelp').onclick = openHelp;
+$('#helpClose').onclick = closeHelp;
+$('#help').onclick = e => { if (e.target.id === 'help') closeHelp(); };
 function setPresent(on) {
   document.body.classList.toggle('present', on);
   if (on) {
@@ -2950,7 +3039,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && state.tool === 'stamp') { setTool('select'); return; }
   if (e.key === 'Escape') {
     if (document.body.classList.contains('present') && !$('#help').classList.contains('open') && !document.querySelector('.pop.open') && !state.sel.size) { setPresent(false); return; }
-    closePops(); $('#help').classList.remove('open'); clearSel(); return;
+    closePops(); closeHelp(); clearSel(); return;
   }
   if (e.key === 'Delete' || e.key === 'Backspace') { if (state.sel.size) { e.preventDefault(); deleteSel(); } return; }
   if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !state.sel.size) || (e.key === 'ArrowDown' && !state.sel.size)) { e.preventDefault(); gotoSlide(state.cur + 1); return; }
@@ -2965,7 +3054,7 @@ document.addEventListener('keydown', e => {
   if (k >= '1' && k <= '5') { setSize(+k - 1); return; }
   if (k === 'f') { togglePresent(); return; }
   if (k === 's') { toggleSlides(); return; }
-  if (k === '?' || (e.shiftKey && k === '/')) { $('#help').classList.toggle('open'); return; }
+  if (k === '?' || (e.shiftKey && k === '/')) { if ($('#help').classList.contains('open')) closeHelp(); else openHelp(); e.preventDefault(); return; }
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; updateCursor(state.hover); } });
 window.addEventListener('blur', () => { spaceDown = false; });
@@ -2975,7 +3064,7 @@ window.addEventListener('blur', () => { spaceDown = false; });
    ===================================================================== */
 async function init() {
   loadPrefs();
-  buildDock(); buildBgPop(); buildEqPalette(); buildStampPop(); updateUndoButtons();
+  buildDock(); buildBgPop(); buildEqPalette(); buildStampPop(); buildHelp(); updateUndoButtons();
   let restored = false;
   window.addEventListener('beforeunload', e => { if (!state.autosave && state.dirty) { e.preventDefault(); e.returnValue = ''; } });
   try {
@@ -2985,7 +3074,7 @@ async function init() {
   if (!restored) newDoc();
   state.dirty = false;
   if (document.fonts && document.fonts.load) document.fonts.load('40px "Inkboard Hand"').then(() => { bboxCache = new WeakMap(); requestBase(); scheduleAllThumbs(); }).catch(() => {});
-  if (!localStorage.getItem('inkboard.seenHelp')) { try { localStorage.setItem('inkboard.seenHelp', '1'); } catch (_) {} toast('Press ? for tools and shortcuts'); }
+  if (!localStorage.getItem('inkboard.seenHelp')) { try { localStorage.setItem('inkboard.seenHelp', '1'); } catch (_) {} toast('Press ? or the Help button for tips and shortcuts'); }
 }
 init();
 window.__inkboard = { state, exportPdf, buildPdf, importFiles, serialize, loadDoc, undo, redo, toggleGeo };
