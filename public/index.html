@@ -100,6 +100,10 @@ body.noslides #slidesTab{display:grid}
 .pop label.ck{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
 #shapePop{padding:6px;display:none;gap:2px}
 #shapePop.open{display:flex}
+#dashPop{padding:6px;flex-direction:column;gap:2px}
+#dashPop.open{display:flex}
+.tool.dashopt{width:auto;display:flex;gap:10px;padding:0 14px 0 10px;justify-content:flex-start}
+.tool.dashopt span{font-size:13px}
 
 /* ---------- selection bar, page pill, text editor ---------- */
 #selbar{position:absolute;z-index:6;display:none;gap:2px;padding:4px;background:rgba(29,32,37,.96);border:1px solid #000;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
@@ -321,6 +325,7 @@ body.present #pagePill #pgExit{display:grid}
   <button class="mi" id="btnExport"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 11v7M9 15l3 3 3-3"/></svg><span>Export PDF</span></button>
 </div>
 <div class="pop" id="shapePop"></div>
+<div class="pop" id="dashPop"></div>
 <div class="pop" id="stampPop"></div>
 <div class="pop" id="eqPop">
   <div class="eqhead"><b>Equation</b><span class="muted">Type LaTeX, e.g. \vec{F}_{net} = m\vec{a} &nbsp;·&nbsp; physics package: \vb{F}, \dv{x}{t}, \pdv{f}{x}</span></div>
@@ -396,6 +401,7 @@ const state = {
   axesOpts: { mode: 'q1', lx: 'x', ly: 'y', per: 1, num: true },
   pressure: true,
   cleanup: true,
+  dash: 'solid',          // 'solid' | 'dash' | 'dot'
   autosave: true,
   dirty: false,
   pageSize: '16:9',
@@ -639,6 +645,12 @@ function drawPattern(ctx, sl, th, px) {
   }
   ctx.restore();
 }
+/* dashed / dotted lines: pattern scales with the line width; dots rely on round caps */
+function dashFor(ds, w) {
+  if (ds === 'dash') return [w * 3 + 8, w * 2 + 7];
+  if (ds === 'dot') return [0.001, w * 2.2 + 5];
+  return [];
+}
 function drawStroke(ctx, o) {
   const p = o.pts, n = p.length / 3;
   if (!n) return;
@@ -649,8 +661,9 @@ function drawStroke(ctx, o) {
   if (hl) ctx.globalAlpha = 0.38;
   if (n === 1) {
     ctx.beginPath(); ctx.arc(p[0], p[1], o.w * (o.pr ? pw(p[2]) : 1) / 2, 0, TAU); ctx.fill();
-  } else if (!o.pr || hl) {
+  } else if (!o.pr || hl || o.ds) {
     ctx.lineWidth = o.w;
+    if (o.ds && !hl) ctx.setLineDash(dashFor(o.ds, o.w));
     ctx.beginPath(); ctx.moveTo(p[0], p[1]);
     if (n === 2) ctx.lineTo(p[3], p[4]);
     else if (o.poly) { for (let i = 1; i < n; i++) ctx.lineTo(p[i * 3], p[i * 3 + 1]); }
@@ -679,17 +692,22 @@ function arrowHead(o) {
 function drawShape(ctx, o) {
   ctx.save();
   ctx.strokeStyle = o.c; ctx.lineWidth = o.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (o.ds) ctx.setLineDash(dashFor(o.ds, o.w));
   ctx.beginPath();
   const { x1, y1, x2, y2 } = o;
   if (o.k === 'line' || o.k === 'arrow' || o.k === 'vector') {
     ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-    if (o.k !== 'line') { const [a, b] = arrowHead(o); ctx.moveTo(a[0], a[1]); ctx.lineTo(x2, y2); ctx.lineTo(b[0], b[1]); }
+    if (o.k !== 'line') {   // arrow heads are always solid
+      ctx.stroke(); ctx.setLineDash([]); ctx.beginPath();
+      const [a, b] = arrowHead(o); ctx.moveTo(a[0], a[1]); ctx.lineTo(x2, y2); ctx.lineTo(b[0], b[1]);
+    }
   } else if (o.k === 'rect') {
     ctx.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
   } else {
     ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, TAU);
   }
   ctx.stroke();
+  ctx.setLineDash([]);
   if (o.k === 'vector' && o.comp) {
     const L = Math.max(14, o.w * 3.5), chev = (x, y, ang) => { ctx.moveTo(x - L * Math.cos(ang - 0.48), y - L * Math.sin(ang - 0.48)); ctx.lineTo(x, y); ctx.lineTo(x - L * Math.cos(ang + 0.48), y - L * Math.sin(ang + 0.48)); };
     ctx.globalAlpha *= 0.7; ctx.lineWidth = Math.max(1, o.w * 0.85);
@@ -807,7 +825,7 @@ new ResizeObserver(resize).observe(stage);
    Eraser
    ===================================================================== */
 function shapeToStrokes(o) {
-  const mk = pts => ({ id: uid(), t: 'stroke', mode: 'pen', c: o.c, w: o.w, pr: false, poly: true, pts });
+  const mk = pts => ({ id: uid(), t: 'stroke', mode: 'pen', c: o.c, w: o.w, pr: false, poly: true, pts, ...(o.ds ? { ds: o.ds } : {}) });
   const line = (a, b, c, d) => mk([a, b, 0.5, c, d, 0.5]);
   const { x1, y1, x2, y2 } = o;
   if (o.k === 'line') return [line(x1, y1, x2, y2)];
@@ -1807,8 +1825,8 @@ function recognizeStroke(o) {
   const W = x1 - x0, H = y1 - y0, size = Math.max(W, H);
   if (size * state.view.s < 24) return null;
   const A = P[0], B = P[P.length - 1], gap = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  const shape = (k, a, b, c, d) => ({ id: o.id, t: 'shape', k, x1: a, y1: b, x2: c, y2: d, c: o.c, w: o.w });
-  const poly = pts => { const f = []; for (const p of pts.concat([pts[0]])) f.push(p[0], p[1], 0.5); return { id: o.id, t: 'stroke', mode: o.mode, c: o.c, w: o.w, pr: false, poly: true, pts: f }; };
+  const shape = (k, a, b, c, d) => ({ id: o.id, t: 'shape', k, x1: a, y1: b, x2: c, y2: d, c: o.c, w: o.w, ...(o.ds ? { ds: o.ds } : {}) });
+  const poly = pts => { const f = []; for (const p of pts.concat([pts[0]])) f.push(p[0], p[1], 0.5); return { id: o.id, t: 'stroke', mode: o.mode, c: o.c, w: o.w, pr: false, poly: true, pts: f, ...(o.ds ? { ds: o.ds } : {}) }; };
 
   // straight line
   let dev = 0;
@@ -1868,9 +1886,10 @@ function makeAxes(x, y, xp, yp) {
   return applyAxesMode({ id: uid(), t: 'axes', x, y, xp, yp, xn: 0, yn: 0, g: gridSize(), per: o.per, lx: o.lx, ly: o.ly, num: o.num, c: state.color, w: Math.max(2, SIZES.pen[state.sizeIdx.pen] * 0.75) }, o.mode);
 }
 function rotHandlePos(o) { const b = bbox(o), s = state.view.s; return { x: b.x + b.w + 4 / s, y: b.y - 4 / s }; }
+const dashProp = () => state.dash !== 'solid' ? { ds: state.dash } : {};
 function styleFor(tool) {
   const mode = tool === 'hl' ? 'hl' : 'pen';
-  return { mode, w: SIZES[mode][state.sizeIdx[mode]], c: state.color };
+  return { mode, w: SIZES[mode][state.sizeIdx[mode]], c: state.color, ...(mode === 'pen' ? dashProp() : {}) };
 }
 function beginPan(e) { act = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: state.view.x, vy: state.view.y }; overlay.style.cursor = 'grabbing'; }
 
@@ -1922,7 +1941,7 @@ function onDown(e) {
       const st = styleFor(tool);
       const pr = state.pressure && e.pointerType === 'pen' && tool === 'pen';
       const pres = pr ? (e.pressure || 0.5) : 0.5;
-      act = { type: 'draw', pointerType: e.pointerType, pres, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr, pts: [p.x, p.y, pres] }, lsx: p.sx, lsy: p.sy };
+      act = { type: 'draw', pointerType: e.pointerType, pres, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr, pts: [p.x, p.y, pres], ...(st.ds ? { ds: st.ds } : {}) }, lsx: p.sx, lsy: p.sy };
       requestOverlay();
       break;
     }
@@ -1937,7 +1956,7 @@ function onDown(e) {
     case 'shape': {
       const st = styleFor('pen'), q = snapP(p);
       if (state.shape === 'axes') { act = { type: 'axes', x0: q.x, y0: q.y, live: makeAxes(q.x, q.y, 0, 0) }; requestOverlay(); break; }
-      act = { type: 'shape', x0: q.x, y0: q.y, live: { id: uid(), t: 'shape', k: state.shape, x1: q.x, y1: q.y, x2: q.x, y2: q.y, c: st.c, w: st.w, ...(state.shape === 'vector' ? { comp: state.vecComp } : {}) } };
+      act = { type: 'shape', x0: q.x, y0: q.y, live: { id: uid(), t: 'shape', k: state.shape, x1: q.x, y1: q.y, x2: q.x, y2: q.y, c: st.c, w: st.w, ...(st.ds ? { ds: st.ds } : {}), ...(state.shape === 'vector' ? { comp: state.vecComp } : {}) } };
       break;
     }
     case 'eq': {
@@ -2019,7 +2038,7 @@ function startGeo(g, p, e, tool) {
   if (g.part === 'pencil') {
     const st = styleFor('pen');
     act = { type: 'arc', cx: o.x, cy: o.y, R: o.r, a0: o.a, last: o.a, sweep: 0, compass: true,
-            live: { id: uid(), t: 'stroke', mode: 'pen', c: st.c, w: st.w, pr: false, pts: [] } };
+            live: { id: uid(), t: 'stroke', mode: 'pen', c: st.c, w: st.w, pr: false, pts: [], ...(st.ds ? { ds: st.ds } : {}) } };
     updateArc(act);
     return;
   }
@@ -2035,13 +2054,13 @@ function startGeo(g, p, e, tool) {
     }
     const off = st.w / 2 + 1;
     const s0 = (p.x - E0.x) * ux + (p.y - E0.y) * uy;
-    act = { type: 'snapLine', E0, ux, uy, nx, ny, off, s0, s1: s0, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr: false, pts: [] } };
+    act = { type: 'snapLine', E0, ux, uy, nx, ny, off, s0, s1: s0, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr: false, pts: [], ...(st.ds ? { ds: st.ds } : {}) } };
     updateSnapLine(act);
     return;
   }
   if (g.part === 'snapArc') {
     const a = Math.atan2(p.y - o.y, p.x - o.x);
-    act = { type: 'arc', cx: o.x, cy: o.y, R: o.r + st.w / 2 + 1, a0: a, last: a, sweep: 0, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr: false, pts: [] } };
+    act = { type: 'arc', cx: o.x, cy: o.y, R: o.r + st.w / 2 + 1, a0: a, last: a, sweep: 0, live: { id: uid(), t: 'stroke', mode: st.mode, c: st.c, w: st.w, pr: false, pts: [], ...(st.ds ? { ds: st.ds } : {}) } };
     updateArc(act);
   }
 }
@@ -2414,6 +2433,9 @@ const ICON = {
   vector: '<path d="M5 19 17 7"/><path d="M11 7h6v6"/><path d="M5 19h12" stroke-dasharray="2 2.6"/>',
   axes: '<path d="M5 3v16h16"/><path d="M3 5.5 5 3l2 2.5M18.5 17l2.5 2-2.5 2"/><path d="M8 15c3-1 4-7 9-8" stroke-dasharray="0"/>',
   eq: '<path d="M18 5H7l6 7-6 7h11"/>',
+  dsolid: '<path d="M3 12h18"/>',
+  ddash: '<path d="M3 12h4.5M10 12h4.5M17 12h4"/>',
+  ddot: '<path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="3"/>',
   file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
   present: '<path d="M2 4h20v12H2z"/><path d="M12 16v4M8 20h8"/>',
   stamp: '<circle cx="12" cy="12" r="1.8" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/>',
@@ -2435,6 +2457,7 @@ function buildDock() {
   h += `<label class="swc" title="Custom color"><input type="color" id="customColor" value="#ff4081"></label>`;
   h += '<div class="dsep"></div>';
   [5, 7, 10, 14, 19].forEach((d, i) => h += `<button class="sz" data-size="${i}" title="Size ${i + 1} (${i + 1})"><span style="width:${d}px;height:${d}px"></span></button>`);
+  h += `<button class="tool" id="btnDash" title="Line style: solid, dashed or dotted (D)">${svg(DASH_ICON[state.dash])}<i class="caret"></i></button>`;
   h += '<div class="dsep"></div>';
   h += `<button class="tool" data-geo="ruler" title="Ruler">${svg('ruler')}</button>`;
   h += `<button class="tool" data-geo="protractor" title="Protractor">${svg('protractor')}</button>`;
@@ -2451,10 +2474,23 @@ function buildDock() {
   cc.onchange = () => setColor(cc.value);
   dock.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setSize(+b.dataset.size));
   dock.querySelectorAll('[data-geo]').forEach(b => b.onclick = () => toggleGeo(b.dataset.geo));
+  $('#btnDash').onclick = () => togglePop($('#dashPop'), $('#btnDash'), 'down');
+  $('#dashPop').innerHTML = DASHES.map(([k, t]) => `<button class="tool dashopt" data-dash="${k}" title="${t}">${svg(DASH_ICON[k])}<span>${t}</span></button>`).join('');
+  $('#dashPop').querySelectorAll('[data-dash]').forEach(b => b.onclick = () => { setDash(b.dataset.dash); closePops(); });
   const sp = $('#shapePop');
   sp.innerHTML = SHAPES.map(([k, t]) => `<button class="tool" data-shape="${k}" title="${t}">${svg(k)}</button>`).join('');
   sp.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { state.shape = b.dataset.shape; setTool('shape'); closePops(); buildDock(); });
   updateDock();
+}
+const DASHES = [['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']];
+const DASH_ICON = { solid: 'dsolid', dash: 'ddash', dot: 'ddot' };
+function setDash(d) {
+  state.dash = d; savePrefs();
+  // with the Select tool, also restyle the selected ink and shapes (like clicking a color)
+  if (state.tool === 'select' && state.sel.size)
+    applyToSel(o => (o.t === 'stroke' && o.mode !== 'hl') || (o.t === 'shape'), o => { const n = { ...o }; if (d === 'solid') delete n.ds; else n.ds = d; return n; });
+  updateDock(); requestOverlay();
+  toast(d === 'solid' ? 'Solid lines' : d === 'dash' ? 'Dashed lines' : 'Dotted lines');
 }
 function sizeCat() { const t = state.tool; return t === 'hl' ? 'hl' : t === 'eraser' ? 'eraser' : (t === 'text' || t === 'eq') ? 'text' : 'pen'; }
 function updateDock() {
@@ -2466,6 +2502,8 @@ function updateDock() {
   dock.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('on', cat === 'text' ? SIZES.text[+b.dataset.size] === state.textFs : +b.dataset.size === state.sizeIdx[cat]));
   dock.querySelectorAll('[data-geo]').forEach(b => b.classList.toggle('on', !!state.geo[b.dataset.geo]));
   dock.querySelector('[data-tool="shape"]').querySelector('svg').outerHTML = svg(state.shape);
+  const db = $('#btnDash'); if (db) { db.querySelector('svg').outerHTML = svg(DASH_ICON[state.dash]); db.classList.toggle('on', state.dash !== 'solid'); }
+  $('#dashPop').querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', b.dataset.dash === state.dash));
 }
 function setTool(t) {
   commitText();
@@ -2505,7 +2543,7 @@ function togglePop(pop, anchor, dir) {
   pop.style.left = clamp(x, 8, innerWidth - pw_ - 8) + 'px';
   pop.style.top = clamp(y, 8, innerHeight - ph - 8) + 'px';
 }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#btnBg,#btnSettings,#btnFile,[data-tool="shape"],[data-tool="stamp"]')) closePops(); }, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#btnBg,#btnSettings,#btnFile,#btnDash,[data-tool="shape"],[data-tool="stamp"]')) closePops(); }, true);
 const BG_STYLES = [['plain', 'Plain'], ['grid', 'Grid'], ['lines', 'Lines'], ['dots', 'Dots']];
 const BG_SIZES = [[20, 'XS', '½ cm'], [25, 'S', ''], [30, 'M', ''], [40, 'L', '1 cm']];
 function buildBgPop() {
@@ -2684,10 +2722,10 @@ async function autosave() {
   try { await idb.set('doc', { format: 'inkboard', version: 1, title: state.doc.title, slides: state.doc.slides, assets: usedAssets(), cur: state.cur }); } catch (_) {}
 }
 function savePrefs() {
-  try { localStorage.setItem('inkboard.prefs', JSON.stringify({ v: 2, pressure: state.pressure, cleanup: state.cleanup, autosave: state.autosave, pageSize: state.pageSize, newBg: state.newBg, textFs: state.textFs, textFont: state.textFont, snap: state.snap, vecComp: state.vecComp, axesOpts: state.axesOpts })); } catch (_) {}
+  try { localStorage.setItem('inkboard.prefs', JSON.stringify({ v: 2, dash: state.dash, pressure: state.pressure, cleanup: state.cleanup, autosave: state.autosave, pageSize: state.pageSize, newBg: state.newBg, textFs: state.textFs, textFont: state.textFont, snap: state.snap, vecComp: state.vecComp, axesOpts: state.axesOpts })); } catch (_) {}
 }
 function loadPrefs() {
-  try { const p = JSON.parse(localStorage.getItem('inkboard.prefs') || 'null'); if (p) { state.pressure = p.pressure !== false; state.pageSize = p.pageSize || '16:9'; if (p.newBg) state.newBg = p.newBg; if (!p.v && state.newBg.size === 40) state.newBg = { ...state.newBg, size: 30 }; if (p.textFs) state.textFs = p.textFs; if (FONTS[p.textFont]) state.textFont = p.textFont; if (p.snap === false) state.snap = false; if (p.cleanup === false) state.cleanup = false; if (p.autosave === false) state.autosave = false; state.vecComp = !!p.vecComp; if (p.axesOpts) state.axesOpts = { ...state.axesOpts, ...p.axesOpts }; } } catch (_) {}
+  try { const p = JSON.parse(localStorage.getItem('inkboard.prefs') || 'null'); if (p) { state.pressure = p.pressure !== false; state.pageSize = p.pageSize || '16:9'; if (p.newBg) state.newBg = p.newBg; if (!p.v && state.newBg.size === 40) state.newBg = { ...state.newBg, size: 30 }; if (p.textFs) state.textFs = p.textFs; if (FONTS[p.textFont]) state.textFont = p.textFont; if (p.snap === false) state.snap = false; if (p.cleanup === false) state.cleanup = false; if (['solid', 'dash', 'dot'].includes(p.dash)) state.dash = p.dash; if (p.autosave === false) state.autosave = false; state.vecComp = !!p.vecComp; if (p.axesOpts) state.axesOpts = { ...state.axesOpts, ...p.axesOpts }; } } catch (_) {}
 }
 
 /* =====================================================================
@@ -2901,6 +2939,7 @@ const HELP = [
     ['Pen side button', '', 'Hold the side (barrel) button and drag to move around the board when zoomed in.'],
     ['Fingers on a touchscreen', '', 'Once you have used a pen, a finger on the screen pans instead of drawing (no stray marks from your palm). Two fingers pinch to zoom.'],
     ['Eraser cuts, not deletes', K('E'), 'The eraser removes only the ink it touches and leaves the rest of the stroke. It also cuts through lines, arrows and shapes. Text, equations, images, stamps and axes are not erased — select them and press ' + K('Del') + '.'],
+    ['Dashed and dotted lines', K('D'), 'The line-style button next to the size dots switches between solid, dashed and dotted; ' + K('D') + ' cycles through them. It applies to the pen, lines, arrows, vectors, rectangles, ellipses and lines drawn along the ruler, protractor or compass. Arrow heads stay solid. Dashed and dotted pen strokes are drawn at an even width. To change existing lines, select them and pick a style.'],
     ['Sizes', K('1') + K('2') + K('3') + K('4') + K('5'), 'The five size dots set the pen, highlighter, eraser or text size, depending on the tool in use.'],
   ] },
   { id: 'shapes', title: 'Shapes, vectors & axes', icon: 'vector', tips: [
@@ -2952,7 +2991,7 @@ const HELP = [
 ];
 const SHORTCUTS = [
   ['Tools', [[K('V'), 'Select'], [K('P'), 'Pen'], [K('H'), 'Highlighter'], [K('E'), 'Eraser'], [K('T'), 'Text'], [K('Q'), 'Equation'], [K('X'), 'Laser pointer'],
-    [K('L') + ' ' + K('A') + ' ' + K('W'), 'Line, arrow, vector'], [K('R') + ' ' + K('O') + ' ' + K('G'), 'Rectangle, ellipse, graph axes'], [K('1') + '–' + K('5'), 'Size'], [K('Space') + ' + drag', 'Pan']]],
+    [K('L') + ' ' + K('A') + ' ' + K('W'), 'Line, arrow, vector'], [K('R') + ' ' + K('O') + ' ' + K('G'), 'Rectangle, ellipse, graph axes'], [K('1') + '–' + K('5'), 'Size'], [K('D'), 'Cycle solid / dashed / dotted'], [K('Space') + ' + drag', 'Pan']]],
   ['Editing', [[K('Ctrl', 'Z'), 'Undo'], [K('Ctrl', 'Y'), 'Redo'], [K('Ctrl', 'A'), 'Select all on slide'], [K('Ctrl', 'D'), 'Duplicate selection'], [K('Del'), 'Delete selection'],
     [K('←') + K('→') + K('↑') + K('↓'), 'Nudge selection (with ' + K('Shift') + ': further)'], [K('Ctrl', 'V'), 'Paste an image'], [K('Esc'), 'Deselect, close menus, cancel']]],
   ['Board & files', [[K('Ctrl', 'S'), 'Save'], [K('Ctrl', 'O'), 'Open'], [K('PgDn') + ' ' + K('PgUp'), 'Next / previous slide'], [K('S'), 'Show / hide slides panel'],
@@ -3049,6 +3088,7 @@ document.addEventListener('keydown', e => {
     const d = e.shiftKey ? 20 : 4, dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0, dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
     pushHistory(); const sl = curSlide(); sl.objs = sl.objs.map(o => state.sel.has(o.id) ? translateObj(o, dx, dy) : o); changed(); return;
   }
+  if (k === 'd') { setDash({ solid: 'dash', dash: 'dot', dot: 'solid' }[state.dash]); return; }
   if (KEYTOOLS[k]) { setTool(KEYTOOLS[k]); return; }
   if (KEYSHAPES[k]) { state.shape = KEYSHAPES[k]; buildDock(); setTool('shape'); return; }
   if (k >= '1' && k <= '5') { setSize(+k - 1); return; }
